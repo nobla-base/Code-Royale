@@ -39,11 +39,19 @@ export function ActivityStrip({
         </span>
       </div>
 
-      <div
-        className="mt-5 flex h-24 items-end gap-[3px]"
-        role="img"
-        aria-label={`Daily games played since signup: ${totalGames} total`}
-      >
+      {totalGames === 0 ? (
+        <div className="mt-5 flex h-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border/60 text-center">
+          <span className="text-sm text-muted-foreground">No games yet</span>
+          <span className="text-xs text-muted-foreground/70">
+            A block appears here for every match and practice run.
+          </span>
+        </div>
+      ) : (
+        <div
+          className="mt-5 flex h-24 items-end gap-[3px]"
+          role="img"
+          aria-label={`Daily games played since signup: ${totalGames} total`}
+        >
         {days.map((day, index) => {
           const filled = Math.min(day.count, MAX_SEGMENTS);
           const color = `hsl(${hueAt(index, days.length)} 78% 60%)`;
@@ -67,7 +75,8 @@ export function ActivityStrip({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
       <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
         <span>Joined {formatDay(days[0].date)}</span>
