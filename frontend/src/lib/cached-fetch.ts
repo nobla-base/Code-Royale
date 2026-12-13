@@ -32,9 +32,12 @@ export async function cachedFetch<T>(
   try {
     await ensureSession();
     let res = await fetch(url, { cache: "no-store" });
-    // A cookie refresh can land a moment after the first attempt.
-    if (res.status === 401) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+    // The browser client finishes restoring/refreshing the session a moment
+    // after mount, so the first authorized calls can 401. Ride it out briefly
+    // instead of leaving the dashboard blank until the next poll.
+    for (const delay of [300, 800, 1500, 3000, 5000]) {
+      if (res.status !== 401) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
       res = await fetch(url, { cache: "no-store" });
     }
     if (!res.ok) return null;
