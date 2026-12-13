@@ -2,44 +2,25 @@
 
 import { useEffect, useState } from "react";
 
+import { cachedFetch } from "../lib/cached-fetch";
+
 type Meter = { streak: number; rating: number };
 
-let cache: { at: number; value: Meter } | null = null;
-const TTL_MS = 60_000;
-
 export function PlayerMeter() {
-  const [meter, setMeter] = useState<Meter | null>(() =>
-    cache && Date.now() - cache.at < TTL_MS ? cache.value : null,
-  );
+  const [meter, setMeter] = useState<Meter | null>(null);
 
   useEffect(() => {
-    if (cache && Date.now() - cache.at < TTL_MS) {
-      setMeter(cache.value);
-      return;
-    }
-
     let alive = true;
 
-    const load = async () => {
-      // The session cookie can still be refreshing on a cold load; one retry
-      // keeps the chips from disappearing for the rest of the page visit.
-      let res = await fetch("/api/profile/progress", { cache: "no-store" });
-      if (res.status === 401) {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        res = await fetch("/api/profile/progress", { cache: "no-store" });
-      }
-      if (!res.ok) return;
-      const json = await res.json();
+    void cachedFetch<{ streakDays?: number; rating?: number }>("/api/profile/progress", {
+      ttlMs: 60_000,
+    }).then((json) => {
       if (!alive || !json) return;
-      const value: Meter = {
+      setMeter({
         streak: typeof json.streakDays === "number" ? json.streakDays : 0,
         rating: typeof json.rating === "number" ? json.rating : 0,
-      };
-      cache = { at: Date.now(), value };
-      setMeter(value);
-    };
-
-    void load().catch(() => {});
+      });
+    });
 
     return () => {
       alive = false;

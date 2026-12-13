@@ -1,10 +1,23 @@
 "use client";
 
+import { supabase } from "./supabase-browser";
+
 /**
  * In-memory TTL cache for GET requests. Keeps the dashboard from hitting the
  * API (and Supabase) on every poll tick — only one fetch per TTL window.
  */
 const cache = new Map<string, { data: unknown; expiresAt: number }>();
+
+// The browser client writes the auth cookie when it refreshes the session.
+// Without waiting for that, the first authorized call after a cold load can
+// arrive with a stale cookie and 401. One shared promise per page.
+let sessionReady: Promise<unknown> | null = null;
+function ensureSession() {
+  if (!sessionReady) {
+    sessionReady = supabase.auth.getSession().catch(() => null);
+  }
+  return sessionReady;
+}
 
 export async function cachedFetch<T>(
   url: string,
@@ -17,10 +30,9 @@ export async function cachedFetch<T>(
   }
 
   try {
+    await ensureSession();
     let res = await fetch(url, { cache: "no-store" });
-    // On a cold page load the session cookie can still be mid-refresh, so the
-    // first authorized call can 401. One short retry avoids a blank dashboard
-    // until the next poll.
+    // A cookie refresh can land a moment after the first attempt.
     if (res.status === 401) {
       await new Promise((resolve) => setTimeout(resolve, 600));
       res = await fetch(url, { cache: "no-store" });
