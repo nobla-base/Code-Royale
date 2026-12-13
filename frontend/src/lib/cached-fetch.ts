@@ -17,7 +17,14 @@ export async function cachedFetch<T>(
   }
 
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    let res = await fetch(url, { cache: "no-store" });
+    // On a cold page load the session cookie can still be mid-refresh, so the
+    // first authorized call can 401. One short retry avoids a blank dashboard
+    // until the next poll.
+    if (res.status === 401) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      res = await fetch(url, { cache: "no-store" });
+    }
     if (!res.ok) return null;
     const data = (await res.json()) as T;
     cache.set(url, { data, expiresAt: now + ttlMs });

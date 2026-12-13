@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Bot, CheckCircle2, Flame, Swords, Users } from "lucide-react";
 
 import { AppShell } from "../../components/app-shell";
+import { ActivityStrip } from "../../components/activity-strip";
 import { useFriendPresence } from "../../lib/use-friend-presence";
 import { supabase } from "../../lib/supabase-browser";
 import { isChallengeExpired, isChallengeLive } from "../../lib/friend-challenge";
@@ -50,6 +51,10 @@ type ProgressSummary = {
   solvedProblems: number;
   totalProblems: number;
   streakDays: number;
+  rating: number;
+  joinedAt: string | null;
+  totalGames: number;
+  dailyActivity: Array<{ date: string; count: number }>;
 };
 
 function initialsFromName(name: string) {
@@ -91,6 +96,10 @@ export default function HomePage() {
     solvedProblems: 0,
     totalProblems: 0,
     streakDays: 0,
+    rating: 0,
+    joinedAt: null,
+    totalGames: 0,
+    dailyActivity: [],
   });
   const [challenges, setChallenges] = useState<ChallengeCard[]>([]);
   const [challengeBusyId, setChallengeBusyId] = useState<string | null>(null);
@@ -120,6 +129,10 @@ export default function HomePage() {
         solvedProblems: typeof json.solvedProblems === "number" ? json.solvedProblems : prev.solvedProblems,
         totalProblems: typeof json.totalProblems === "number" ? json.totalProblems : prev.totalProblems,
         streakDays: typeof json.streakDays === "number" ? json.streakDays : prev.streakDays,
+        rating: typeof json.rating === "number" ? json.rating : prev.rating,
+        joinedAt: typeof json.joinedAt === "string" ? json.joinedAt : prev.joinedAt,
+        totalGames: typeof json.totalGames === "number" ? json.totalGames : prev.totalGames,
+        dailyActivity: Array.isArray(json.dailyActivity) ? json.dailyActivity : prev.dailyActivity,
       }));
     };
 
@@ -311,6 +324,8 @@ export default function HomePage() {
           </div>
           <div className="pointer-events-none absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-accent/20 to-transparent" />
         </section>
+
+        <ActivityStrip daily={progress.dailyActivity} totalGames={progress.totalGames} />
 
         {/* Quick mode shortcuts */}
         <section className="flex flex-col gap-3">

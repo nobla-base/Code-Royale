@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase-browser";
 import { getFreshCachedProfile, writeCachedProfile, clearCachedProfile, subscribeProfileCache } from "../lib/user-profile-cache";
+import { PlayerMeter } from "./player-meter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -524,6 +525,7 @@ export function AppShell({ children, showSidebar = true }: AppShellProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <PlayerMeter />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
